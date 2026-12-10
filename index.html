@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NG Trader — v7.0 (PWA)</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111b2d">
+<script src="https://unpkg.com/lightweight-charts@5.0.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111b2d;--line:#26354b;--muted:#91a1b8;--text:#e7edf6;--accent:#f0b44d;--chart-bg:#0d1727;--danger:#ff5252}
+body.light-theme{--bg:#f0f2f5;--panel:#ffffff;--line:#d1d4dc;--muted:#787b86;--text:#131722;--accent:#2962ff;--chart-bg:#ffffff;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Arial,sans-serif;transition:background 0.3s,color 0.3s}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;transition:background 0.3s,border-color 0.3s}
+.brand{font-size:20px;font-weight:700}.brand span{color:var(--accent)}
+.demo{color:var(--text);border:1px solid var(--accent);border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer;opacity:0.8}
+.demo.live{color:#2e7d32;border-color:#2e7d32;background:#e8f5e9}
+body.light-theme .demo{color:#b45309;border-color:#b45309;background:#fef3c7}
+body.light-theme .demo.live{color:#1b5e20;border-color:#1b5e20;background:#e8f5e9}
+.symbol{margin-left:auto;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);transition:background 0.3s,border-color 0.3s; align-items:center;}
+button, select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:7px 11px;font-size:13px;cursor:pointer;transition:all 0.2s}
+button:hover, select:hover{opacity:0.8}
+button.active{border-color:var(--accent);color:var(--accent)}
+button.tool.active{border-color:var(--accent);color:var(--accent);background:rgba(41,98,255,0.1)}
+button:disabled{opacity:.4;cursor:not-allowed}
+select{appearance:none; background-image:url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23c4cfdf%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E"); background-repeat:no-repeat; background-position:right 10px top 50%; background-size:10px auto; padding-right:30px;}
+body.light-theme select { background-image:url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23131722%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E"); }
+input[type=file]{display:none}
+main{padding:12px}
+.chart-card{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--chart-bg);position:relative;transition:background 0.3s,border-color 0.3s}
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid var(--line);flex-wrap:wrap;transition:border-color 0.3s}
+.chart-head strong{font-size:15px}.chart-head small{color:var(--muted)}
+#ohlc{font-family:monospace;color:var(--text);white-space:nowrap}
+#chart{width:100%;height:min(68vh,620px);min-height:360px}
+#chart.crosshair{cursor:crosshair}
+.foot{color:var(--muted);padding:10px 14px;font-size:12px;border-top:1px solid var(--line);transition:border-color 0.3s}
+.status{padding:12px 14px;color:var(--muted);transition:color 0.3s}
+.status.err{color:#ff8a80}
+.status.ok{color:#4caf50}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:100}
+.modal.show{display:flex}
+.modal-content{background:var(--panel);padding:20px;border-radius:8px;width:90%;max-width:500px;border:1px solid var(--line);color:var(--text)}
+.modal-content h3{margin-top:0;color:var(--accent)}
+.modal-content p{color:var(--muted);font-size:13px}
+.modal-content label{display:block;margin:10px 0 5px;font-size:13px}
+.modal-content input[type=file]{display:block;width:100%;background:var(--bg);border:1px solid var(--line);padding:8px;color:var(--text);border-radius:5px}
+.modal-btns{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+
+#settings-panel{display:none;padding:10px 14px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap;gap:10px;font-size:13px; align-items: center;}
+#settings-panel.show{display:flex}
+#settings-panel label{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+#settings-panel input[type=checkbox]{cursor:pointer}
+
+#coords-panel{display:none;position:absolute;top:50px;right:20px;background:var(--panel);padding:10px;border-radius:8px;border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,0.2);z-index:10;flex-direction:column;gap:10px;font-size:12px;}
+#coords-panel.show{display:flex}
+#coords-panel input{width:70px;background:var(--bg);border:1px solid var(--line);color:var(--text);padding:4px;border-radius:3px;font-family:monospace;}
+#coords-panel input:focus{outline:none;border-color:var(--accent);}
+#close-coords { background:transparent; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:0 5px;}
+#close-coords:hover { color:var(--text); }
+#lock-btn { padding: 4px 8px; font-size:12px; }
+#lock-btn.locked { background: #ff5252; color: white; border-color: #ff5252; }
+#invert-btn { padding: 4px 8px; font-size:12px; color: #ff9800; border-color: #ff9800; background:transparent;}
+
+#ma-menu { display:none; position:absolute; top:100px; left:20px; background:var(--panel); border:1px solid var(--line); padding:10px; border-radius:5px; z-index:20; box-shadow:0 4px 12px rgba(0,0,0,0.3); flex-direction:column; gap:10px; width:220px;}
+#ma-menu.show { display:flex; }
+#ma-menu input[type=number] { width:50px; padding:4px; background:var(--bg); border:1px solid var(--line); color:var(--text); border-radius:3px; }
+#ma-menu label { display:flex; justify-content:space-between; align-items:center; font-size:13px;}
+#ma-menu select { padding:4px; width:100px; font-size:12px; }
+#ma-menu .row { display:flex; gap:5px; align-items:center; justify-content:space-between; }
+#ma-menu hr { width:100%; border-color:var(--line); margin:5px 0; }
+
+@media(max-width:600px){header{padding:10px 12px}.brand{font-size:18px}.symbol{font-size:11px;margin-left:0}main{padding:7px}#chart{height:60vh;min-height:300px}button,select{padding:6px 8px;font-size:12px}.chart-head{gap:6px}.chart-head strong{font-size:13px}#ohlc{font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">NG <span>Trader</span></div>
+ <div class="demo" id="source-badge" title="Источник данных">ДЕМО</div>
+ <div class="symbol">Мосбиржа · фьючерс NG</div>
+ <button id="theme-toggle" style="margin-left:10px; padding:5px 10px; font-size:12px;">Светлая тема</button>
+</header>
+<nav class="toolbar">
+ <select id="tf-select">
+   <option value="D1" selected>D1 (Мои данные)</option>
+   <option value="W1">W1 (Мои данные)</option>
+   <option value="MN">MN (Мои данные)</option>
+   <option value="H4">4 часа (Мои данные)</option>
+   <option value="H1">H1 (Мои данные)</option>
+   <option value="M30">30 минут (Мои данные)</option>
+   <option value="M15">15 минут (Мои данные)</option>
+   <option value="M10">10 минут (Мои данные)</option>
+   <option value="M5">5 минут (Мои данные)</option>
+   <option value="M1">1 минута (Мои данные)</option>
+ </select>
+ 
+ <button id="sync-btn" style="color:#4caf50; font-weight:bold; border-color:#4caf50;">🔄 Синхронизировать</button>
+ <span style="width:1px;background:var(--line);margin:2px 3px"></span>
+ <button id="fit">Весь график</button>
+ <select id="line-select">
+   <option value="">-- Линии --</option>
+   <option value="hline">Горизонтальная</option>
+   <option value="trend">Тренд</option>
+   <option value="rect">Прямоугольник</option>
+   <option value="text">Текст</option>
+ </select>
+ <select id="fork-select">
+   <option value="">-- Вилы --</option>
+   <option value="pitchfork">Вилы Эндрюса</option>
+   <option value="schiff">Вилы Шифа</option>
+   <option value="modschiff">Мод. Шифа</option>
+ </select>
+ <button class="tool" data-tool="fib">Фибо</button>
+ <button id="auto-fib-btn" style="color:#2962ff; font-weight:bold; border-color:#2962ff;">Привязать сетку</button>
+ <button id="auto-fib-settings" title="Показать или скрыть настройки уровней">Уровни Фибо</button>
+ <button id="ma-btn">Индикаторы</button>
+ <button id="clear" style="color:var(--danger);border-color:var(--danger)">Удалить выбранное</button>
+ <button id="reset-plot" style="color:#ff5252;border-color:#ff5252" title="Если экран побелел">Спасти график</button>
+ <span style="width:1px;background:var(--line);margin:2px 3px"></span>
+ <button id="load-csv">Загрузить CSV</button>
+ <button id="append-csv" style="color:#17a2b8;border-color:#17a2b8">Дозаписать CSV</button>
+ <button id="load-stich">Склейка</button>
+ <button id="reset-csv">Сброс CSV</button>
+ <button id="screenshot" style="color:#4caf50;border-color:#4caf50">📸 Снимок</button>
+ 
+ <span style="width:1px;background:var(--line);margin:2px 3px"></span>
+ <button id="backup-btn" style="color:#f0b44d;border-color:#f0b44d">💾 Бэкап</button>
+ <button id="restore-btn" style="color:#f0b44d;border-color:#f0b44d">📂 Импорт</button>
+ 
+ <input type="file" id="file-input" accept=".csv,text/csv,text/plain">
+ <input type="file" id="append-input" accept=".csv,text/csv,text/plain">
+ <input type="file" id="backup-input" accept=".json" style="display:none">
+</nav>
+
+<div id="ma-menu">
+  <label>
+    <span>MA <input type="number" id="ma-period" value="50" min="1" step="1"></span>
+    <input type="checkbox" id="ma-chk">
+  </label>
+  <label>
+    <span>EMA <input type="number" id="ema-period" value="200" min="1" step="1"></span>
+    <input type="checkbox" id="ema-chk">
+  </label>
+  <label>
+    <span>ZigZag</span>
+    <input type="checkbox" id="zigzag-chk">
+  </label>
+  <hr>
+  <label>
+    <span style="font-weight:bold;">MACD</span>
+    <input type="checkbox" id="macd-chk">
+  </label>
+  <div class="row">
+    <span>Fast:</span> <input type="number" id="macd-fast" value="12" style="width:40px;">
+    <span>Slow:</span> <input type="number" id="macd-slow" value="26" style="width:40px;">
+  </div>
+  <div class="row">
+    <span>Signal:</span> <input type="number" id="macd-signal" value="9" style="width:40px;">
+  </div>
+</div>
+
+<div id="settings-panel">
+  <strong style="color:var(--text);margin-right:5px">Уровни:</strong>
+  <label><input type="checkbox" class="level-chk" value="0"> 0.0%</label>
+  <label><input type="checkbox" class="level-chk" value="0.118"> 11.8%</label>
+  <label><input type="checkbox" class="level-chk" value="0.236"> 23.6%</label>
+  <label><input type="checkbox" class="level-chk" value="0.382"> 38.2%</label>
+  <label><input type="checkbox" class="level-chk" value="0.5"> 50.0%</label>
+  <label><input type="checkbox" class="level-chk" value="0.618"> 61.8%</label>
+  <label><input type="checkbox" class="level-chk" value="0.786"> 78.6%</label>
+  <label><input type="checkbox" class="level-chk" value="0.854"> 85.4%</label>
+  <label><input type="checkbox" class="level-chk" value="1.0"> 100.0%</label>
+  <label><input type="checkbox" class="level-chk" value="1.13"> 113.0%</label>
+  <label><input type="checkbox" class="level-chk" value="1.3"> 130.0%</label>
+  <label><input type="checkbox" class="level-chk" value="1.236"> 123.6%</label>
+  <label><input type="checkbox" class="level-chk" value="1.382"> 138.2%</label>
+  <label><input type="checkbox" class="level-chk" value="1.618"> 161.8%</label>
+  <label><input type="checkbox" class="level-chk" value="2.618"> 261.8%</label>
+  <label><input type="checkbox" class="level-chk" value="3.236"> 323.6%</label>
+  <label><input type="checkbox" class="level-chk" value="3.382"> 338.2%</label>
+  <label><input type="checkbox" class="level-chk" value="3.618"> 361.8%</label>
+  <label style="margin-left: 15px; font-weight: bold; color: var(--accent);"><input type="checkbox" id="extend-chk"> Продлевать</label>
+</div>
+
+<main>
+<section class="chart-card" id="chart-card">
+ <div class="chart-head">
+   <strong id="tf-title">NG · Дневной</strong>
+   <small id="bar-info">Свечи</small>
+   <span id="ohlc">—</span>
+ </div>
+ <div id="chart"></div>
+ <div class="foot">Клик по инструменту, затем клики по графику. Линии можно перетаскивать за точки. ПКМ по линии — удалить. Esc — снять режим.</div>
+</section>
+<div class="status" id="status">v7.0 PWA: Готово.</div>
+</main>
+
+<div id="coords-panel">
+  <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); padding-bottom:5px;">
+    <strong style="color:var(--text)">Координаты</strong>
+    <div style="display:flex; gap:5px;">
+       <button id="lock-btn">🔓 Замок</button>
+       <button id="close-coords">✕</button>
+    </div>
+  </div>
+  <div id="coords-content" style="display:flex; flex-direction:column; gap:5px;"></div>
+  <button id="invert-btn" style="background:var(--accent);color:#fff;border:none;margin-top:5px;padding:5px;">🔄 Перевернуть</button>
+</div>
+
+<div class="modal" id="stitch-modal">
+  <div class="modal-content">
+    <h3>Склейка контрактов</h3>
+    <p>Выбери несколько CSV файлов. Они склеятся в один непрерывный график.</p>
+    <input type="file" id="stitch-files" multiple accept=".csv,text/csv,text/plain">
+    <div class="modal-btns">
+      <button id="stitch-cancel" style="background:transparent;">Отмена</button>
+      <button id="stitch-start" style="background:var(--accent);color:#fff;border:none;font-weight:bold">Склеить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- Service Worker ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('SW registered:', reg))
+      .catch(err => console.log('SW registration failed:', err));
+  });
+}
+
+let fibLevels = JSON.parse(localStorage.getItem('fib_levels') || '[0.236, 0.5, 0.618, 1.0, 1.3]');
+let extendRight = localStorage.getItem('fib_extend') === 'true';
+let selectedDrawing = null;
+let isLocked = false;
+let activeTool = null;
+let currentPoints = [];
+let drawingLayer = null;
+let autoFibSettingsRefresh = null;
+let autoFibSettingsOpen = false;
+
+const levelCheckboxes = document.querySelectorAll('.level-chk');
+const extendChk = document.getElementById('extend-chk');
+const coordsPanel = document.getElementById('coords-panel');
+const coordsContent = document.getElementById('coords-content');
+const lockBtn = document.getElementById('lock-btn');
+const invertBtn = document.getElementById('invert-btn');
+const closeCoordsBtn = document.getElementById('close-coords');
+const maBtn = document.getElementById('ma-btn');
+const maMenu = document.getElementById('ma-menu');
+const maChk = document.getElementById('ma-chk');
+const maPeriod = document.getElementById('ma-period');
+const emaChk = document.getElementById('ema-chk');
+const emaPeriod = document.getElementById('ema-period');
+const zigzagChk = document.getElementById('zigzag-chk');
+const macdChk = document.getElementById('macd-chk');
+const macdFast = document.getElementById('macd-fast');
+const macdSlow = document.getElementById('macd-slow');
+const macdSignal = document.getElementById('macd-signal');
+const clearBtn = document.getElementById('clear');
+
+levelCheckboxes.forEach(chk => {
+  if (fibLevels.includes(parseFloat(chk.value))) chk.checked = true;
+  chk.addEventListener('change', () => {
+    fibLevels = Array.from(levelCheckboxes).filter(c => c.checked).map(c => parseFloat(c.value)).sort((a,b)=>a-b);
+    localStorage.setItem('fib_levels', JSON.stringify(fibLevels));
+    if (autoFibSettingsRefresh) autoFibSettingsRefresh();
+    if (drawingLayer) drawingLayer.requestRedraw();
+  });
+});
+extendChk.checked = extendRight;
+extendChk.addEventListener('change', () => {
+  extendRight = extendChk.checked;
+  localStorage.setItem('fib_extend', extendRight);
+  drawingLayer.chart.applyOptions({});
+});
+
+closeCoordsBtn.addEventListener('click', () => { coordsPanel.classList.remove('show'); selectedDrawing = null; drawingLayer.hovered = null; drawingLayer.chart.applyOptions({}); });
+lockBtn.addEventListener('click', () => {
+  isLocked = !isLocked;
+  lockBtn.textContent = isLocked ? '🔒 Заблокировано' : '🔓 Замок';
+  lockBtn.classList.toggle('locked', isLocked);
+  if (selectedDrawing) {
+    selectedDrawing.locked = isLocked;
+    drawingLayer._notifyChange();
+  }
+});
+invertBtn.addEventListener('click', () => {
+  if (selectedDrawing && !isLocked) {
+    if (selectedDrawing.type === 'fib') {
+      const p1 = selectedDrawing.points[0];
+      const p2 = selectedDrawing.points[1];
+      const tempPrice = p1.price;
+      p1.price = p2.price;
+      p2.price = tempPrice;
+    } else if (selectedDrawing.type === 'pitchfork' || selectedDrawing.type === 'schiff' || selectedDrawing.type === 'modschiff') {
+      const p1 = selectedDrawing.points[1];
+      const p2 = selectedDrawing.points[2];
+      const tempPrice = p1.price;
+      p1.price = p2.price;
+      p2.price = tempPrice;
+    }
+    drawingLayer.chart.applyOptions({});
+    drawingLayer._updateCoordsPanel();
+  }
+});
+maBtn.addEventListener('click', () => { maMenu.classList.toggle('show'); });
+
+class DrawingPrimitive {
+  constructor(chart, series, callbacks) {
+    this.chart = chart;
+    this._requestUpdate = null;
+    this.series = series;
+    this.callbacks = callbacks || {};
+    this.drawings = [];
+    this.autoFib = null;
+    this.hovered = null;
+    this.dragging = null;
+    
+    this._onMouseDown = this._onMouseDown.bind(this);
+    this._onMouseMove = this._onMouseMove.bind(this);
+    this._onMouseUp = this._onMouseUp.bind(this);
+    this._onContextMenu = this._onContextMenu.bind(this);
+
+    const container = this.chart.chartElement();
+    container.addEventListener('mousedown', this._onMouseDown);
+    container.addEventListener('mousemove', this._onMouseMove);
+    document.addEventListener('mouseup', this._onMouseUp);
+    container.addEventListener('contextmenu', this._onContextMenu);
+    this.series.attachPrimitive(this);
+  }
+  attached(param) { this._requestUpdate = param && typeof param.requestUpdate === 'function' ? param.requestUpdate : null; }
+  detached() { this._requestUpdate = null; }
+  requestRedraw() { if (this._requestUpdate) this._requestUpdate(); else this.chart.applyOptions({}); }
+  addDrawing(type, points, meta = {}) {
+    const id = Date.now() + Math.random().toString(36).substr(2, 5);
+    this.drawings.push({ id, type, points, color: this._getColor(type), locked: false, ...meta });
+    this.requestRedraw(); this._notifyChange(); return id;
+  }
+  updateTemporaryDrawing(type, points) {
+    this.drawings = this.drawings.filter(d => d.id !== 'temp');
+    if (points.length > 0) {
+      this.drawings.push({ id: 'temp', type, points, color: this._getColor(type), locked: false });
+      this.requestRedraw();
+    }
+  }
+  clearTemporary() { this.drawings = this.drawings.filter(d => d.id !== 'temp'); this.requestRedraw(); }
+  clear() { this.drawings = []; this._notifyChange(); }
+  remove(id) { this.drawings = this.drawings.filter(d => d.id !== id); this._notifyChange(); }
+  getDrawings() { return JSON.parse(JSON.stringify(this.drawings.filter(d => d.id !== 'temp'))); }
+  setDrawings(data) { this.drawings = data || []; this._notifyChange(); }
+  setAutoFib(state) { this.autoFib = state || null; this.requestRedraw(); }
+  _getColor(type) {
+    const isLight = document.body.classList.contains('light-theme');
+    const colors = { 
+      hline: isLight ? '#000000' : '#f0b44d', 
+      trend: isLight ? '#000000' : '#f0b44d', 
+      fib: isLight ? '#000000' : '#7aa2f7', 
+      pitchfork: isLight ? '#000000' : '#e06666', 
+      schiff: isLight ? '#000000' : '#66b2e0', 
+      modschiff: isLight ? '#000000' : '#b266e0',
+      rect: isLight ? '#2962ff' : '#2962ff',
+      text: isLight ? '#000' : '#fff'
+    };
+    return colors[type] || (isLight ? '#000' : '#fff');
+  }
+  _notifyChange() { if (this.callbacks.onChange) this.callbacks.onChange(); }
+  paneViews() { return [{ renderer: () => ({ draw: (target) => this._draw(target) }) }]; }
+  _draw(target) {
+    target.useBitmapCoordinateSpace((scope) => {
+      const ctx = scope.context;
+      const pixelRatio = scope.horizontalPixelRatio;
+      ctx.save();
+      ctx.scale(pixelRatio, scope.verticalPixelRatio);
+      for (const d of this.drawings) {
+        d.color = this._getColor(d.type);
+        this._drawShape(ctx, d, scope, this.hovered === d.id || (selectedDrawing && selectedDrawing.id === d.id));
+      }
+      this._drawAutoFib(ctx, scope);
+      ctx.restore();
+    });
+  }
+  _drawAutoFib(ctx, scope) {
+    const state = this.autoFib;
+    if (!state || !state.levels || !state.levels.length) return;
+    const timeScale = this.chart.timeScale();
+    const rawX = timeScale.timeToCoordinate(state.anchorTime);
+    const width = this.chart.chartElement().clientWidth;
+    const height = this.chart.chartElement().clientHeight;
+    const startX = rawX == null ? 0 : Math.max(0, Math.min(width, rawX));
+    const isLight = document.body.classList.contains('light-theme');
+    
+    const colors = {
+      '0': isLight ? '#596579' : '#9aa7b8',
+      '0.118': '#7ec8e3',
+      '0.236': '#3b9cff',
+      '0.382': '#20b8c5',
+      '0.5': '#5795e8',
+      '0.618': '#c084fc',
+      '0.786': '#e07a5f',
+      '0.854': '#f4a261',
+      '1': isLight ? '#596579' : '#9aa7b8',
+      '1.13': '#f0a33a',
+      '1.236': '#f1c40f',
+      '1.3': '#f0a33a',
+      '1.382': '#d35400',
+      '1.618': '#bd78e8',
+      '2.618': '#f08a32',
+      '3.236': '#c0392b',
+      '3.382': '#e74c3c',
+      '3.618': '#ff7979'
+    };
+    
+    ctx.save();
+    ctx.font = '11px Arial';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    
+    const ratios = Array.from(new Set([0, 0.382, ...state.levels])).sort((a,b) => a-b);
+    
+    for (const ratio of ratios) {
+      const price = state.f0 + state.unit * ratio;
+      const y = this.series.priceToCoordinate(price);
+      if (y == null || y < -12 || y > height + 12) continue;
+      
+      const key = String(Number(ratio.toFixed(3)));
+      const color = colors[key] || (isLight ? '#39485c' : '#c1cbd8');
+      
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = (ratio === 0 || ratio === 0.382 || ratio === 0.618) ? 1.8 : 1.15;
+      ctx.setLineDash([]);
+      ctx.moveTo(startX, y);
+      ctx.lineTo(width - 4, y);
+      ctx.stroke();
+      
+      const labelX = width - 9;
+      const priceText = Number(price).toFixed(3);
+      ctx.fillStyle = isLight ? 'rgba(255,255,255,0.88)' : 'rgba(11,18,32,0.88)';
+      const label = `${(ratio * 100).toFixed(1)}%  ${priceText}`;
+      const textWidth = ctx.measureText(label).width;
+      ctx.fillRect(labelX - textWidth - 5, y - 8, textWidth + 5, 16);
+      ctx.fillStyle = color;
+      ctx.fillText(label, labelX, y);
+    }
+    ctx.restore();
+  }
+  _drawShape(ctx, shape, scope, isActive) {
+    const timeScale = this.chart.timeScale();
+    const pts = shape.points.map(pt => {
+      const x = timeScale.timeToCoordinate(pt.time);
+      const y = this.series.priceToCoordinate(pt.price);
+      return { x, y };
+    });
+
+    if (pts.some(p => p.x === null || p.y === null)) return; 
+
+    const isLight = document.body.classList.contains('light-theme');
+    const gridColor = isLight ? 'rgba(0,0,0,1)' : 'rgba(255,255,255,1)';
+    const textColor = isLight ? '#000' : '#fff';
+
+    ctx.lineWidth = isActive ? 3 : 1.5;
+    ctx.strokeStyle = shape.color;
+    ctx.fillStyle = shape.color;
+
+    if (shape.type === 'hline') {
+      const p = pts[0];
+      ctx.beginPath(); ctx.setLineDash([]); ctx.moveTo(0, p.y); ctx.lineTo(scope.bitmapSize.width, p.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, isActive ? 8 : 4, 0, Math.PI * 2); ctx.fill();
+    } 
+    else if (shape.type === 'rect') {
+      const [p1, p2] = pts;
+      ctx.beginPath();
+      ctx.rect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y);
+      ctx.fillStyle = isLight ? 'rgba(41, 98, 255, 0.1)' : 'rgba(41, 98, 255, 0.15)';
+      ctx.fill();
+      ctx.stroke();
+    }
+    else if (shape.type === 'text') {
+      const p = pts[0];
+      ctx.font = 'bold 12px Arial';
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(shape.text, p.x + 5, p.y - 5);
+      ctx.beginPath(); ctx.arc(p.x, p.y, isActive ? 6 : 3, 0, Math.PI * 2); ctx.fill();
+    }
+    else if (shape.type === 'trend') {
+      let [p1, p2] = pts;
+      if (p1.x > p2.x) [p1, p2] = [p2, p1];
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      [p1, p2].forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, isActive ? 8 : 4, 0, Math.PI * 2); ctx.fill(); });
+    } 
+    else if (shape.type === 'fib') {
+      let [p1, p2] = pts;
+      if (p1.x > p2.x) [p1, p2] = [p2, p1];
+      const levels = fibLevels;
+      const dy = p2.y - p1.y;
+      
+      levels.forEach(lv => {
+        const y = p1.y + dy * lv;
+        ctx.beginPath(); 
+        ctx.setLineDash([]); 
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = gridColor;
+        ctx.moveTo(p1.x, y); 
+        ctx.lineTo(extendRight ? scope.bitmapSize.width : p2.x, y); 
+        ctx.stroke();
+
+        ctx.font = '10px Arial';
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const textX = Math.min(p2.x + 5, scope.bitmapSize.width - 40);
+        ctx.fillText(`${(lv*100).toFixed(1)}%`, textX, y - 5);
+      });
+      ctx.beginPath(); ctx.strokeStyle = gridColor; ctx.lineWidth = 1; ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      [p1, p2].forEach(p => { ctx.beginPath(); ctx.fillStyle = shape.color; ctx.arc(p.x, p.y, isActive ? 7 : 3, 0, Math.PI * 2); ctx.fill(); });
+    } 
+    else if (shape.type === 'pitchfork' || shape.type === 'schiff' || shape.type === 'modschiff') {
+      const [A, B, C] = pts;
+      if (pts.length < 3) {
+        pts.forEach(p => { ctx.beginPath(); ctx.fillStyle = shape.color; ctx.arc(p.x, p.y, isActive ? 7 : 3, 0, Math.PI * 2); ctx.fill(); });
+        if (pts.length === 2) {
+          ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.stroke();
+        }
+        return;
+      }
+      const M = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
+      let startP = A;
+      if (shape.type === 'schiff') startP = { x: (A.x + M.x) / 2, y: (A.y + M.y) / 2 };
+      if (shape.type === 'modschiff') startP = { x: A.x, y: M.y };
+      
+      const vx = M.x - startP.x; 
+      const vy = M.y - startP.y;
+      
+      const drawRay = (from, color, width=1) => {
+        ctx.beginPath();
+        ctx.lineWidth = width;
+        ctx.setLineDash([]); 
+        ctx.strokeStyle = color;
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(from.x + vx * 10, from.y + vy * 10);
+        ctx.stroke();
+      };
+
+      drawRay(startP, shape.color, isActive ? 3.5 : 1.5);
+      drawRay(B, shape.color, isActive ? 2.5 : 1);
+      drawRay(C, shape.color, isActive ? 2.5 : 1);
+
+      const levels = fibLevels;
+      const dx_BC = C.x - B.x;
+      const dy_BC = C.y - B.y;
+
+      levels.forEach(lv => {
+        drawRay({x: B.x + dx_BC * lv, y: B.y + dy_BC * lv}, gridColor, 1);
+      });
+      levels.forEach(lv => {
+        drawRay({x: C.x - dx_BC * lv, y: C.y - dy_BC * lv}, gridColor, 1);
+      });
+
+      [A, B, C].forEach((p, idx) => { 
+        ctx.beginPath(); 
+        ctx.fillStyle = idx === 0 ? (isLight ? '#000' : '#fff') : shape.color; 
+        ctx.arc(p.x, p.y, isActive ? 7 : 3, 0, Math.PI * 2); 
+        ctx.fill(); 
+      });
+    }
+  }
+  _findHoveredPoint(x, y) {
+    const timeScale = this.chart.timeScale();
+    for (let i = this.drawings.length - 1; i >= 0; i--) {
+      const d = this.drawings[i];
+      if (d.locked) continue;
+      for (let j = 0; j < d.points.length; j++) {
+        const pt = d.points[j];
+        const px = timeScale.timeToCoordinate(pt.time);
+        const py = this.series.priceToCoordinate(pt.price);
+        if (px !== null && py !== null) {
+          const dist = Math.hypot(px - x, py - y);
+          if (dist < 15) return { drawing: d, pointIndex: j };
+        }
+      }
+    }
+    return null;
+  }
+  _onMouseDown(e) {
+    if (e.button !== 0 || isLocked) return;
+    const rect = this.chart.chartElement().getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const hitPoint = this._findHoveredPoint(x, y);
+    if (hitPoint) { 
+      e.stopPropagation(); e.preventDefault(); 
+      this.dragging = { drawingId: hitPoint.drawing.id, pointIndex: hitPoint.pointIndex }; 
+      this.chart.chartElement().style.cursor = 'grabbing'; 
+      selectedDrawing = hitPoint.drawing;
+      this._updateCoordsPanel();
+      clearBtn.textContent = 'Удалить';
+      clearBtn.style.color = '#fff';
+      clearBtn.style.backgroundColor = 'var(--danger)';
+      return;
+    }
+    const timeScale = this.chart.timeScale();
+    for (let i = this.drawings.length - 1; i >= 0; i--) {
+      const d = this.drawings[i];
+      if (d.locked) continue;
+      let hitBody = false;
+      if (d.type === 'hline') {
+         const py = this.series.priceToCoordinate(d.points[0].price);
+         if (py !== null && Math.abs(y - py) < 10) hitBody = true;
+      } else if (d.points.length >= 2 && (d.type === 'trend' || d.type === 'rect')) {
+         const p1 = { x: timeScale.timeToCoordinate(d.points[0].time), y: this.series.priceToCoordinate(d.points[0].price) };
+         const p2 = { x: timeScale.timeToCoordinate(d.points[1].time), y: this.series.priceToCoordinate(d.points[1].price) };
+         if (p1.x !== null && p2.x !== null) {
+            if (d.type === 'trend') {
+               const dist = Math.abs((p2.y - p1.y)*x - (p2.x - p1.x)*y + p2.x*p1.y - p2.y*p1.x) / Math.hypot(p2.y - p1.y, p2.x - p1.x);
+               if (dist < 8) hitBody = true;
+            } else if (d.type === 'rect') {
+               const minX = Math.min(p1.x, p2.x), maxX = Math.max(p1.x, p2.x);
+               const minY = Math.min(p1.y, p2.y), maxY = Math.max(p1.y, p2.y);
+               if (x > minX && x < maxX && y > minY && y < maxY) hitBody = true;
+            }
+         }
+      }
+      if (hitBody) {
+        e.stopPropagation(); e.preventDefault();
+        this.dragging = { drawingId: d.id, pointIndex: null, startX: x, startY: y, originalPoints: JSON.parse(JSON.stringify(d.points)) };
+        this.chart.chartElement().style.cursor = 'grabbing';
+        selectedDrawing = d;
+        this._updateCoordsPanel();
+        clearBtn.textContent = 'Удалить';
+        clearBtn.style.color = '#fff';
+        clearBtn.style.backgroundColor = 'var(--danger)';
+        return;
+      }
+    }
+  }
+  _onMouseMove(e) {
+    if (this.dragging) {
+      e.stopPropagation(); e.preventDefault();
+      const d = this.drawings.find(d => d.id === this.dragging.drawingId);
+      if (d) {
+        const rect = this.chart.chartElement().getBoundingClientRect();
+        const x = e.clientX - rect.left; 
+        const y = e.clientY - rect.top;
+        if (this.dragging.pointIndex !== null) {
+          const logical = this.chart.timeScale().coordinateToLogical(x);
+          const newPrice = this.series.coordinateToPrice(y);
+          if (logical !== null && newPrice !== null) {
+            const newTime = this.chart.timeScale().logicalToTime(logical);
+            if (newTime !== null) {
+              if (d.type === 'hline') d.points[0].price = newPrice;
+              else d.points[this.dragging.pointIndex] = { time: newTime, price: newPrice };
+            }
+          }
+        } else {
+          const startLogical = this.chart.timeScale().coordinateToLogical(this.dragging.startX);
+          const currLogical = this.chart.timeScale().coordinateToLogical(x);
+          const startPrice = this.series.coordinateToPrice(this.dragging.startY);
+          const currPrice = this.series.coordinateToPrice(y);
+          if (startLogical !== null && currLogical !== null && startPrice !== null && currPrice !== null) {
+            const dLog = currLogical - startLogical;
+            const dPrice = currPrice - startPrice;
+            d.points = this.dragging.originalPoints.map(p => {
+              let newTime = p.time;
+              if (typeof p.time === 'number' || /^\d{4}-\d{2}-\d{2}$/.test(p.time)) {
+                const log = this.chart.timeScale().timeToCoordinate(p.time);
+                if (log !== null) {
+                  const newLog = this.chart.timeScale().coordinateToLogical(log) + dLog;
+                  newTime = this.chart.timeScale().logicalToTime(newLog);
+                }
+              }
+              return { time: newTime, price: p.price + dPrice };
+            });
+          }
+        }
+        if (d.id === 'temp' && this.callbacks.onTempUpdate) {
+          this.callbacks.onTempUpdate(d.type, d.points);
+        }
+        this.requestRedraw();
+        this._updateCoordsPanel();
+      }
+      return;
+    }
+    const rect = this.chart.chartElement().getBoundingClientRect();
+    const x = e.clientX - rect.left; const y = e.clientY - rect.top;
+    const hit = this._findHoveredPoint(x, y);
+    if (hit) { 
+      this.hovered = hit.drawing.id; 
+      this.chart.chartElement().style.cursor = isLocked ? 'not-allowed' : 'grab'; 
+    } else { 
+      this.hovered = null; 
+      this.chart.chartElement().style.cursor = isLocked ? 'not-allowed' : 'default'; 
+    }
+    this.requestRedraw();
+  }
+  _onMouseUp(e) {
+    if (this.dragging) { 
+      this.dragging = null; 
+      this.chart.chartElement().style.cursor = 'default'; 
+      this._notifyChange(); 
+    }
+  }
+  _onContextMenu(e) {
+    const rect = this.chart.chartElement().getBoundingClientRect();
+    const hit = this._findHoveredPoint(e.clientX - rect.left, e.clientY - rect.top);
+    if (hit) { e.preventDefault(); e.stopPropagation(); if (confirm('Удалить эту линию?')) this.remove(hit.drawing.id); }
+  }
+  _updateCoordsPanel() {
+    if (!selectedDrawing) { coordsPanel.classList.remove('show'); return; }
+    coordsPanel.classList.add('show');
+    coordsContent.innerHTML = '';
+    selectedDrawing.points.forEach((p, idx) => {
+      const div = document.createElement('div');
+      div.style.display = 'flex';
+      div.style.gap = '5px';
+      div.style.alignItems = 'center';
+      const timeStr = typeof p.time === 'number' ? new Date(p.time * 1000).toISOString().split('T')[0] : p.time;
+      div.innerHTML = `
+        <span style="color:var(--muted)">Т${idx+1}:</span>
+        <input type="text" value="${timeStr}" data-idx="${idx}" data-type="time">
+        <input type="number" step="0.001" value="${p.price.toFixed(3)}" data-idx="${idx}" data-type="price">
+      `;
+      div.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          if (isLocked) { e.target.value = e.target.defaultValue; return; }
+          const i = parseInt(e.target.dataset.idx);
+          const type = e.target.dataset.type;
+          if (type === 'price') {
+            selectedDrawing.points[i].price = parseFloat(e.target.value);
+          } else {
+             selectedDrawing.points[i].time = e.target.value;
+          }
+          drawingLayer.chart.applyOptions({});
+        });
+      });
+      coordsContent.appendChild(div);
+    });
+  }
+}
+
+(function(){
+'use strict';
+function setStatus(msg, kind){ const el = document.getElementById('status'); el.textContent = msg; el.className = 'status' + (kind ? ' ' + kind : ''); }
+function setBadge(text, live){ const b = document.getElementById('source-badge'); b.textContent = text; b.classList.toggle('live', !!live); }
+const container = document.getElementById('chart');
+const settingsPanel = document.getElementById('settings-panel');
+
+let isLightTheme = localStorage.getItem('theme') === 'light';
+if (isLightTheme) document.body.classList.add('light-theme');
+
+function getChartOptions(isLight) {
+  return {
+    layout: { background: { type: 'solid', color: isLight ? '#ffffff' : '#0d1727' }, textColor: isLight ? '#131722' : '#c4cfdf', attributionLogo: true },
+    grid: { vertLines: { color: isLight ? '#e0e3eb' : '#1b2a40' }, horzLines: { color: isLight ? '#e0e3eb' : '#1b2a40' } },
+    rightPriceScale: { borderColor: isLight ? '#b2b5be' : '#34445c', autoScale: true, scaleMargins: { top: 0.12, bottom: 0.28 }, priceFormat:{type:'price',precision:3,minMove:0.001} },
+    timeScale: { borderColor: isLight ? '#b2b5be' : '#34445c', timeVisible: true, secondsVisible: false, rightOffset: 12 },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    localization: { locale: 'ru-RU' }
+  };
+}
+
+const chart = LightweightCharts.createChart(container, Object.assign({
+  width: container.clientWidth, height: container.clientHeight
+}, getChartOptions(isLightTheme)));
+
+const CANDLE_OPTS = { upColor:'#26a69a', downColor:'#ef5350', borderUpColor:'#26a69a', borderDownColor:'#ef5350', wickUpColor:'#26a69a', wickDownColor:'#ef5350', priceFormat:{type:'price',precision:3,minMove:0.001} };
+let candles = chart.addSeries(LightweightCharts.CandlestickSeries, CANDLE_OPTS);
+let volumes = null;
+let maSeries = null;
+let emaSeries = null;
+let zigzagSeries = null;
+let macdHistSeries = null;
+let macdLineSeries = null;
+let macdSignalSeries = null;
+
+drawingLayer = new DrawingPrimitive(chart, candles, { onChange: () => saveDrawings() });
+let M1_DATA = null; let DATA_SOURCE = 'demo';
+let currentDisplayData = [];
+let MOEX_PRICE_SHIFT = null; 
+
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  document.body.classList.toggle('light-theme');
+  isLightTheme = document.body.classList.contains('light-theme');
+  localStorage.setItem('theme', isLightTheme ? 'light' : 'dark');
+  document.getElementById('theme-toggle').textContent = isLightTheme ? 'Темная тема' : 'Светлая тема';
+  chart.applyOptions(getChartOptions(isLightTheme));
+  drawingLayer.chart.applyOptions({});
+  if (maSeries) maSeries.applyOptions({ color: isLightTheme ? '#1565c0' : '#2962ff' });
+  if (emaSeries) emaSeries.applyOptions({ color: isLightTheme ? '#c62828' : '#ff5252' });
+  if (macdLineSeries) macdLineSeries.applyOptions({ color: isLightTheme ? '#1565c0' : '#2962ff' });
+  if (macdSignalSeries) macdSignalSeries.applyOptions({ color: isLightTheme ? '#c62828' : '#ff5252' });
+});
+
+if (isLightTheme) document.getElementById('theme-toggle').textContent = 'Темная тема';
+
+function saveDrawings() { if (drawingLayer && DATA_SOURCE) localStorage.setItem(`ng_drawings_${DATA_SOURCE}`, JSON.stringify(drawingLayer.getDrawings())); }
+function loadDrawings() { const saved = localStorage.getItem(`ng_drawings_${DATA_SOURCE}`); if (saved) try { drawingLayer.setDrawings(JSON.parse(saved)); } catch(e){} else drawingLayer.clear(); }
+
+function calcEMA(prices, period) {
+  if (prices.length < period) return prices.map(() => null);
+  const k = 2 / (period + 1);
+  let ema = prices.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  const res = new Array(period - 1).fill(null);
+  res.push(ema);
+  for (let i = period; i < prices.length; i++) {
+    ema = prices[i] * k + ema * (1 - k);
+    res.push(ema);
+  }
+  return res;
+}
+function calcSMA(prices, period) {
+  if (prices.length < period) return prices.map(() => null);
+  const res = new Array(period - 1).fill(null);
+  for (let i = period - 1; i < prices.length; i++) {
+    let sum = 0;
+    for (let j = 0; j < period; j++) sum += prices[i - j];
+    res.push(sum / period);
+  }
+  return res;
+}
+
+function updateIndicators() {
+  if (!currentDisplayData || currentDisplayData.length === 0) return;
+  const closes = currentDisplayData.map(d => d.close);
+
+  // MA
+  if (maChk.checked && maPeriod.value > 0) {
+    if (!maSeries) maSeries = chart.addSeries(LightweightCharts.LineSeries, { color: isLightTheme ? '#1565c0' : '#2962ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+    maSeries.setData(calcSMA(closes, parseInt(maPeriod.value)).map((v, i) => v === null ? null : ({ time: currentDisplayData[i].time, value: v })).filter(Boolean));
+  } else if (maSeries) { chart.removeSeries(maSeries); maSeries = null; }
+
+  // EMA
+  if (emaChk.checked && emaPeriod.value > 0) {
+    if (!emaSeries) emaSeries = chart.addSeries(LightweightCharts.LineSeries, { color: isLightTheme ? '#c62828' : '#ff5252', lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+    emaSeries.setData(calcEMA(closes, parseInt(emaPeriod.value)).map((v, i) => v === null ? null : ({ time: currentDisplayData[i].time, value: v })).filter(Boolean));
+  } else if (emaSeries) { chart.removeSeries(emaSeries); emaSeries = null; }
+
+  // ZigZag
+  if (zigzagChk.checked) {
+    const pivots = calculateZigZag(currentDisplayData);
+    if (!zigzagSeries) {
+      zigzagSeries = chart.addSeries(LightweightCharts.LineSeries, { color: '#000000', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+    }
+    zigzagSeries.setData(pivots.map(p => ({ time: p.time, value: p.price })));
+  } else if (zigzagSeries) { chart.removeSeries(zigzagSeries); zigzagSeries = null; }
+
+  // MACD
+  if (macdChk.checked) {
+    const fast = parseInt(macdFast.value) || 12;
+    const slow = parseInt(macdSlow.value) || 26;
+    const sig = parseInt(macdSignal.value) || 9;
+    const emaFast = calcEMA(closes, fast);
+    const emaSlow = calcEMA(closes, slow);
+    const macdValues = [];
+    for (let i = 0; i < closes.length; i++) {
+      if (emaFast[i] !== null && emaSlow[i] !== null) macdValues.push(emaFast[i] - emaSlow[i]);
+      else macdValues.push(null);
+    }
+    const validMacd = macdValues.filter(v => v !== null);
+    const signalValues = calcSMA(validMacd, sig);
+    let signalIdx = 0;
+    const finalSignal = macdValues.map(v => {
+      if (v === null) return null;
+      if (signalIdx < signalValues.length) return signalValues[signalIdx++];
+      return null;
+    });
+    if (!macdHistSeries) {
+      macdHistSeries = chart.addSeries(LightweightCharts.HistogramSeries, { priceScaleId: 'macd', color: '#26a69a', priceLineVisible: false, lastValueVisible: false });
+      chart.priceScale('macd').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, visible: false });
+    }
+    if (!macdLineSeries) macdLineSeries = chart.addSeries(LightweightCharts.LineSeries, { priceScaleId: 'macd', color: '#2962ff', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+    if (!macdSignalSeries) macdSignalSeries = chart.addSeries(LightweightCharts.LineSeries, { priceScaleId: 'macd', color: '#e91e63', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+    const histData = [], macdData = [], signalData = [];
+    for (let i = 0; i < currentDisplayData.length; i++) {
+      const time = currentDisplayData[i].time;
+      if (macdValues[i] !== null) {
+        macdData.push({ time, value: macdValues[i] });
+        const hist = macdValues[i] - (finalSignal[i] || 0);
+        histData.push({ time, value: hist, color: hist >= 0 ? 'rgba(38,166,154,0.6)' : 'rgba(239,83,80,0.6)' });
+      }
+      if (finalSignal[i] !== null) signalData.push({ time, value: finalSignal[i] });
+    }
+    macdHistSeries.setData(histData);
+    macdLineSeries.setData(macdData);
+    macdSignalSeries.setData(signalData);
+  } else {
+    if (macdHistSeries) { chart.removeSeries(macdHistSeries); macdHistSeries = null; }
+    if (macdLineSeries) { chart.removeSeries(macdLineSeries); macdLineSeries = null; }
+    if (macdSignalSeries) { chart.removeSeries(macdSignalSeries); macdSignalSeries = null; }
+  }
+}
+
+[maChk, maPeriod, emaChk, emaPeriod, zigzagChk, macdChk, macdFast, macdSlow, macdSignal].forEach(el => el.addEventListener('change', updateIndicators));
+
+function generateDemoM1(){
+  const total = 60 * 1440; const step = 60; const nowSec = Math.floor(Date.now()/1000); const startSec = nowSec - (total - 1) * step;
+  const raw = new Float64Array(total); let p = 0;
+  for (let i = 0; i < total; i++){ const wave = Math.sin(i*0.0011)*0.55 + Math.sin(i*0.00031)*0.9; const drift = Math.cos(i*0.00043)*0.18; const impulse = (Math.sin(i*0.0031) > 0.88 ? 1 : -1)*0.28; p += (wave*0.22 + drift*0.12 + impulse*0.12)*0.012; raw[i] = p; }
+  const shift = 3.25 - raw[total-1]; const out = new Array(total);
+  for (let i = 0; i < total; i++){ const close = raw[i] + shift; const open  = (i ? raw[i-1] : raw[0]) + shift; const hi = Math.max(open,close) + Math.abs(close-open)*0.4 + 0.0008; const lo = Math.min(open,close) - Math.abs(close-open)*0.4 - 0.0008; out[i] = { time: startSec + i*step, open:+open.toFixed(4), high:+hi.toFixed(4), low:+lo.toFixed(4), close:+close.toFixed(4), vol: Math.floor(100 + Math.abs(close-open)*50000) }; }
+  return out;
+}
+
+function detectSeparator(s){ const c = { ';': (s.match(/;/g)||[]).length, ',': (s.match(/,/g)||[]).length, '\t':(s.match(/\t/g)||[]).length }; return Object.keys(c).reduce((a,b)=> c[a] >= c[b] ? a : b); }
+function parseCSV(text){
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const lines = text.split(/\r?\n/).filter(l => l.trim().length);
+  if (!lines.length) throw new Error('Файл пуст');
+  const sep = detectSeparator(lines[0]); const first = lines[0].split(sep).map(s => s.replace(/["\uFEFF]/g, '').trim().toUpperCase());
+  const hasHeader = first.includes('DATE') || first.includes('OPEN') || first.includes('TICKER'); const startIdx = hasHeader ? 1 : 0;
+  let idx = { ticker:-1, per:-1, date:-1, time:-1, open:-1, high:-1, low:-1, close:-1, vol:-1 };
+  if (hasHeader){ first.forEach((name, i) => { if (name === 'TICKER') idx.ticker = i; else if (name === 'PER') idx.per = i; else if (name === 'DATE') idx.date = i; else if (name === 'TIME') idx.time = i; else if (name === 'OPEN') idx.open = i; else if (name === 'HIGH') idx.high = i; else if (name === 'LOW') idx.low = i; else if (name === 'CLOSE') idx.close = i; else if (name === 'VOL' || name === 'VOLUME') idx.vol = i; }); }
+  else { idx = { ticker:0, per:1, date:2, time:3, open:4, high:5, low:6, close:7, vol:8 }; }
+  if (idx.date < 0 || idx.open < 0 || idx.close < 0) throw new Error('Не найдены колонки.');
+  const bars = []; let ticker = null;
+  for (let i = startIdx; i < lines.length; i++){
+    const cells = lines[i].split(sep).map(s => s.replace(/["\uFEFF]/g, '').trim());
+    if (cells.length < 5) continue;
+    const dateStr = cells[idx.date] || ''; const timeStr = idx.time >= 0 ? (cells[idx.time] || '') : ''; if (!dateStr) continue;
+    let y, m, d, hh=0, mm=0, ss=0;
+    if (/^\d{8}$/.test(dateStr)){ y=+dateStr.slice(0,4); m=+dateStr.slice(4,6); d=+dateStr.slice(6,8); }
+    else { const p = dateStr.split(/[-./]/); if (p.length !== 3) continue; if (p[0].length === 4){ y=+p[0]; m=+p[1]; d=+p[2]; } else { d=+p[0]; m=+p[1]; y=+p[2]; } }
+    if (timeStr){ const t = timeStr.replace(/:/g,''); if (t.length >= 4){ hh=+t.slice(0,2); mm=+t.slice(2,4); if (t.length >= 6) ss=+t.slice(4,6); } }
+    const sec = Math.floor(Date.UTC(y, m-1, d, hh, mm, ss)/1000);
+    const open  = parseFloat((cells[idx.open] ||'').replace(',', '.')); const high  = parseFloat((cells[idx.high] ||'').replace(',', '.'));
+    const low   = parseFloat((cells[idx.low]  ||'').replace(',', '.')); const close = parseFloat((cells[idx.close]||'').replace(',', '.'));
+    const vol   = idx.vol >= 0 ? parseFloat((cells[idx.vol]||'0').replace(',', '.')) : 0;
+    if (![open,high,low,close].every(isFinite)) continue;
+    if (idx.ticker >= 0 && !ticker) ticker = cells[idx.ticker];
+    bars.push({ time:sec, open, high, low, close, vol: isFinite(vol)?vol:0 });
+  }
+  if (!bars.length) throw new Error('Нет баров.');
+  bars.sort((a,b)=> a.time - b.time);
+  const clean = []; for (let i = 0; i < bars.length; i++){ if (i === 0 || bars[i].time !== clean[clean.length-1].time) clean.push(bars[i]); else clean[clean.length-1] = bars[i]; }
+  return { bars: clean, ticker };
+}
+
+const DB_NAME = 'ngtrader', DB_STORE = 'csv';
+function openDB(){ return new Promise((res, rej) => { const req = indexedDB.open(DB_NAME, 1); req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE); req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); }
+async function dbGet(key){ const db = await openDB(); return new Promise((res, rej) => { const r = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function dbSet(key, val){ const db = await openDB(); return new Promise((res, rej) => { const r = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(val, key); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); }
+async function dbDel(key){ const db = await openDB(); return new Promise((res, rej) => { const r = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).delete(key); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); }
+
+function aggregate(m1, minutesPerBar, asDay){
+  const step = minutesPerBar * 60; const buckets = new Map();
+  for (const c of m1){ const bucket = Math.floor(c.time / step) * step; const b = buckets.get(bucket); if (!b) buckets.set(bucket, { time:bucket, open:c.open, high:c.high, low:c.low, close:c.close, vol:c.vol||0 }); else { if (c.high > b.high) b.high = c.high; if (c.low < b.low) b.low = c.low; b.close = c.close; b.vol += (c.vol || 0); } }
+  let arr = Array.from(buckets.values()).sort((a,b)=> a.time - b.time);
+  if (asDay) arr = arr.map(c => ({ ...c, time: new Date(c.time*1000).toISOString().slice(0,10) }));
+  return arr;
+}
+function aggregateWeekly(daily){
+  const buckets = new Map();
+  for (const d of daily){ const dt = new Date(d.time + 'T00:00:00Z'); const day = dt.getUTCDay(); dt.setUTCDate(dt.getUTCDate() + (day === 0 ? -6 : 1 - day)); const key = dt.toISOString().slice(0,10); const b = buckets.get(key); if (!b) buckets.set(key, { time:key, open:d.open, high:d.high, low:d.low, close:d.close, vol:d.vol }); else { if (d.high > b.high) b.high = d.high; if (d.low < b.low) b.low = d.low; b.close = d.close; b.vol += d.vol; } }
+  return Array.from(buckets.values()).sort((a,b)=> a.time > b.time ? 1 : -1);
+}
+function aggregateMonthly(daily){
+  const buckets = new Map();
+  for (const d of daily){ const key = d.time.slice(0,7) + '-01'; const b = buckets.get(key); if (!b) buckets.set(key, { time:key, open:d.open, high:d.high, low:d.low, close:d.close, vol:d.vol }); else { if (d.high > b.high) b.high = d.high; if (d.low < b.low) b.low = d.low; b.close = d.close; b.vol += d.vol; } }
+  return Array.from(buckets.values()).sort((a,b)=> a.time > b.time ? 1 : -1);
+}
+
+const TF = { D1: { title:'NG · Дневной', mins:1440 }, W1: { title:'NG · Недельный', weekly:true }, MN: { title:'NG · Месячный', monthly:true }, H4: { title:'NG · 4 часа', mins:240 }, H1: { title:'NG · Часовой', mins:60 }, M30:{ title:'NG · 30 минут', mins:30 }, M15:{ title:'NG · 15 минут', mins:15 }, M10:{ title:'NG · 10 минут', mins:10 }, M5: { title:'NG · 5 минут', mins:5 }, M1: { title:'NG · 1 минута', mins:1 } };
+let activeTf = 'D1';
+
+function show(tf){
+  activeTf = tf; const cfg = TF[tf];
+  if (!M1_DATA || !M1_DATA.length){ setStatus('Нет данных', 'err'); return; }
+  let data; const MAX_BARS = 2000;
+  if (cfg.weekly || cfg.monthly){ const daily = aggregate(M1_DATA, 1440, true); data = cfg.weekly ? aggregateWeekly(daily) : aggregateMonthly(daily); }
+  else { const needM1 = MAX_BARS * cfg.mins; const slice = (cfg.mins >= 1440) ? M1_DATA : M1_DATA.slice(Math.max(0, M1_DATA.length - needM1 - cfg.mins)); data = aggregate(slice, cfg.mins, cfg.mins === 1440); }
+  if (data.length > MAX_BARS) data = data.slice(data.length - MAX_BARS);
+  
+  currentDisplayData = data;
+  candles.setData(data);
+  
+  if (drawingLayer) drawingLayer.series = candles;
+  if (volumes){ chart.removeSeries(volumes); volumes = null; }
+  const hasVol = data.some(d => (d.vol || 0) > 0);
+  if (hasVol){ volumes = chart.addSeries(LightweightCharts.HistogramSeries, { priceFormat:{ type:'volume' }, priceScaleId:'vol', lastValueVisible:false, priceLineVisible:false }); chart.priceScale('vol').applyOptions({ scaleMargins:{ top:0.8, bottom:0 } }); volumes.setData(data.map(d => ({ time: d.time, value: d.vol || 0, color: d.close >= d.open ? 'rgba(38,166,154,0.5)' : 'rgba(239,83,80,0.5)' }))); }
+  
+  document.getElementById('tf-title').textContent = cfg.title;
+  document.getElementById('bar-info').textContent = `${data.length} свечей${hasVol ? ' · с объёмом' : ''}`;
+  document.getElementById('ohlc').textContent = '—';
+  document.getElementById('tf-select').value = tf;
+  chart.timeScale().applyOptions({ rightOffset:12 }); chart.timeScale().fitContent();
+  
+  updateIndicators();
+  setStatus(`TF: ${tf} · ${data.length} баров · источник: ${DATA_SOURCE === 'csv' ? 'CSV' : DATA_SOURCE === 'stitch' ? 'Склейка' : 'демо'}.`);
+}
+
+// --- СИНХРОНИЗАЦИЯ С MOEX ---
+async function syncWithMoex() {
+  const btn = document.getElementById('sync-btn');
+  if (btn) btn.disabled = true;
+  setStatus('Синхронизация с MOEX: загружаю минутные данные...', '');
+  try {
+    const response = await fetch('http://localhost:3000/candles?interval=1');
+    if (!response.ok) throw new Error(`Локальный сервер ответил ${response.status}`);
+    const json = await response.json();
+    if (!json.candles || !Array.isArray(json.candles.data) || !json.candles.data.length) {
+      throw new Error('Нет минутных данных от MOEX.');
+    }
+    const cols = json.candles.columns || [];
+    const ix = name => cols.indexOf(name);
+    const iOpen=ix('open'), iClose=ix('close'), iHigh=ix('high'), iLow=ix('low'), iVol=ix('volume'), iBegin=ix('begin');
+    if ([iOpen,iClose,iHigh,iLow,iBegin].some(i => i < 0)) throw new Error('В ответе MOEX отсутствуют необходимые колонки OHLC/begin.');
+    const newBars = [];
+    for (const row of json.candles.data) {
+      const dt = new Date(row[iBegin]);
+      const time = Math.floor(dt.getTime()/1000);
+      const open=Number(row[iOpen]), high=Number(row[iHigh]), low=Number(row[iLow]), close=Number(row[iClose]);
+      const vol = iVol >= 0 ? Number(row[iVol] || 0) : 0;
+      if (!Number.isFinite(time) || ![open,high,low,close].every(Number.isFinite)) continue;
+      newBars.push({time,open,high,low,close,vol:Number.isFinite(vol)?vol:0});
+    }
+    if (!newBars.length) throw new Error('MOEX вернула строки, но в них нет корректных свечей.');
+    newBars.sort((a,b)=>a.time-b.time);
+    if (DATA_SOURCE === 'stitch' && MOEX_PRICE_SHIFT === null && M1_DATA && M1_DATA.length) {
+      const lastSourceBar = M1_DATA[M1_DATA.length-1];
+      const overlap = newBars.find(b => b.time === Number(lastSourceBar.time));
+      const firstAfter = newBars.find(b => b.time > Number(lastSourceBar.time));
+      const anchor = overlap || firstAfter;
+      if (anchor) MOEX_PRICE_SHIFT = (overlap ? lastSourceBar.open : lastSourceBar.close) - anchor.open;
+      else MOEX_PRICE_SHIFT = 0;
+    }
+    const shift = DATA_SOURCE === 'stitch' ? (MOEX_PRICE_SHIFT || 0) : 0;
+    const adjusted = newBars.map(b => ({
+      ...b,
+      open: b.open + shift, high: b.high + shift,
+      low: b.low + shift, close: b.close + shift
+    }));
+    const baseBars = DATA_SOURCE === 'demo' ? [] : (M1_DATA || []);
+    const byTime = new Map(baseBars.map(b => [Number(b.time), b]));
+    for (const b of adjusted) byTime.set(b.time, b);
+    M1_DATA = Array.from(byTime.values()).sort((a,b)=>Number(a.time)-Number(b.time));
+    if (!DATA_SOURCE || DATA_SOURCE === 'demo') DATA_SOURCE = 'moex';
+    const oldRange = chart.timeScale().getVisibleLogicalRange();
+    show(activeTf);
+    if (oldRange) {
+      const count = currentDisplayData.length;
+      chart.timeScale().setVisibleLogicalRange({from:Math.max(0,count-155),to:count+5});
+    }
+    await dbSet('current', {bars:M1_DATA, type:DATA_SOURCE, moexShift:MOEX_PRICE_SHIFT});
+    setBadge(DATA_SOURCE === 'stitch' ? 'СКЛЕЙКА · MOEX' : DATA_SOURCE === 'csv' ? 'CSV · MOEX' : 'MOEX', true);
+    setStatus(`Синхронизация завершена. Получено ${adjusted.length} минутных свечей; в исходной истории ${M1_DATA.length} баров.`, 'ok');
+  } catch (err) {
+    console.error(err);
+    setStatus('Ошибка синхронизации: ' + err.message, 'err');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+document.getElementById('sync-btn').addEventListener('click', syncWithMoex);
+
+chart.subscribeCrosshairMove(param => {
+  const el = document.getElementById('ohlc');
+  if (!param.time || !param.seriesData.has(candles)){ el.textContent = '—'; return; }
+  const d = param.seriesData.get(candles); if (!d || d.open === undefined){ el.textContent = '—'; return; }
+  const f = v => v.toFixed(3);
+  let s = `O ${f(d.open)} H ${f(d.high)} L ${f(d.low)} C ${f(d.close)}`;
+  if (volumes && param.seriesData.has(volumes)){ const v = param.seriesData.get(volumes); if (v && v.value) s += ` V ${Math.round(v.value)}`; }
+  el.textContent = s;
+});
+
+drawingLayer.callbacks.onTempUpdate = (type, points) => {
+  currentPoints = points;
+};
+
+document.getElementById('auto-fib-btn').addEventListener('click', () => {
+  if (activeTool === 'auto-fib-pick') {
+    setMode(null);
+  } else {
+    setMode('auto-fib-pick');
+    setStatus('Кликни по графику на экстремум (максимум или минимум), чтобы построить сетку.');
+  }
+});
+document.getElementById('auto-fib-settings').addEventListener('click', () => {
+  autoFibSettingsOpen = !autoFibSettingsOpen;
+  settingsPanel.classList.toggle('show', autoFibSettingsOpen || ['fib','pitchfork','schiff','modschiff'].includes(activeTool));
+});
+
+function buildAutoFibFromClick(time, price) {
+  const clickedBar = currentDisplayData.find(d => {
+    const t = typeof d.time === 'number' ? d.time : Math.floor(new Date(d.time + 'T00:00:00Z').getTime() / 1000);
+    const c = typeof time === 'number' ? time : Math.floor(new Date(time + 'T00:00:00Z').getTime() / 1000);
+    return t === c;
+  });
+  if (!clickedBar) return null;
+  const midPrice = (clickedBar.high + clickedBar.low) / 2;
+  const isUpperHalf = price > midPrice;
+  let f0, f382, direction;
+  if (isUpperHalf) { direction = -1; f0 = clickedBar.high; f382 = clickedBar.low; }
+  else { direction = 1; f0 = clickedBar.low; f382 = clickedBar.high; }
+  if (f0 <= 0 || f382 <= 0) return null;
+  if (Math.abs(f382 - f0) < 0.001) return null;
+  const unit = (f382 - f0) / 0.382;
+  if (!Number.isFinite(unit) || Math.abs(unit) < 0.001) return null;
+  return { anchorTime: clickedBar.time, anchorBar: currentDisplayData.indexOf(clickedBar), f0, f382, unit, direction, levels: fibLevels.slice() };
+}
+
+function calculateZigZag(data) {
+  const pivots = []; const left = 4, right = 4;
+  if (!Array.isArray(data) || data.length < left + right + 1) return pivots;
+  for (let i = left; i < data.length - right; i++) {
+    const candidate = data[i];
+    let isHigh = true, isLow = true, highStrict = false, lowStrict = false;
+    for (let j = i - left; j <= i + right; j++) {
+      if (j === i) continue;
+      if (data[j].high > candidate.high) isHigh = false;
+      if (data[j].low < candidate.low) isLow = false;
+      if (candidate.high > data[j].high) highStrict = true;
+      if (candidate.low < data[j].low) lowStrict = true;
+      if (!isHigh && !isLow) break;
+    }
+    let type = isHigh && highStrict ? 1 : (isLow && lowStrict ? -1 : 0);
+    if (!type) continue;
+    const pivot = { time: candidate.time, price: type === 1 ? candidate.high : candidate.low, type, index: i };
+    const last = pivots[pivots.length - 1];
+    if (!last) pivots.push(pivot);
+    else if (pivot.type !== last.type) pivots.push(pivot);
+    else {
+      const moreExtreme = pivot.type === 1 ? pivot.price > last.price : pivot.price < last.price;
+      if (moreExtreme) pivots[pivots.length - 1] = pivot;
+    }
+  }
+  return pivots;
+}
+
+function setMode(tool){
+  activeTool = (activeTool === tool) ? null : tool;
+  currentPoints = [];
+  drawingLayer.clearTemporary();
+  document.getElementById('line-select').value = '';
+  document.getElementById('fork-select').value = '';
+  document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === activeTool));
+  if (activeTool === 'hline' || activeTool === 'trend' || activeTool === 'rect' || activeTool === 'text') document.getElementById('line-select').value = activeTool;
+  if (activeTool === 'pitchfork' || activeTool === 'schiff' || activeTool === 'modschiff') document.getElementById('fork-select').value = activeTool;
+  if (activeTool === 'fib') document.querySelector('[data-tool="fib"]').classList.add('active');
+  const autoFibBtn = document.getElementById('auto-fib-btn');
+  if (autoFibBtn) autoFibBtn.classList.toggle('active', activeTool === 'auto-fib-pick');
+  container.classList.toggle('crosshair', !!activeTool);
+  if (autoFibSettingsOpen || activeTool === 'fib' || activeTool === 'pitchfork' || activeTool === 'schiff' || activeTool === 'modschiff') {
+    settingsPanel.classList.add('show');
+  } else {
+    settingsPanel.classList.remove('show');
+  }
+  if (activeTool === 'auto-fib-pick') setStatus('Кликни по экстремуму на графике (L или H).');
+  else if (activeTool) setStatus('Выбран инструмент. Кликни по графику.');
+  else setStatus('Режим рисования выключен.');
+}
+
+document.querySelector('[data-tool="fib"]').addEventListener('click', () => setMode('fib'));
+document.getElementById('line-select').addEventListener('change', (e) => setMode(e.target.value));
+document.getElementById('fork-select').addEventListener('change', (e) => setMode(e.target.value));
+document.getElementById('tf-select').addEventListener('change', (e) => { show(e.target.value); });
+
+chart.subscribeClick(param => {
+  if (!activeTool) return;
+  if (!param.time || !param.point) return;
+  let price = candles.coordinateToPrice(param.point.y);
+  let time = param.time;
+  if (price == null || !isFinite(price)) return;
+  if (activeTool === 'hline') {
+    drawingLayer.addDrawing('hline', [{ time: time, price: price }]);
+    setMode(null); setStatus('Горизонтальный уровень добавлен.'); return;
+  }
+  if (activeTool === 'text') {
+    const text = prompt("Введите текст заметки:");
+    if (text) {
+      drawingLayer.addDrawing('text', [{ time: time, price: price }], { text: text });
+      setMode(null); setStatus('Заметка добавлена.');
+    }
+    return;
+  }
+  if (activeTool === 'auto-fib-pick') {
+    const grid = buildAutoFibFromClick(time, price);
+    if (grid) { drawingLayer.setAutoFib(grid); setStatus('Сетка привязана к выбранному экстремуму.', 'ok'); }
+    else { setStatus('Не удалось найти противоположный экстремум рядом.', 'err'); }
+    setMode(null); return;
+  }
+  currentPoints.push({ time: time, price: price });
+  const requiredPoints = (activeTool === 'trend' || activeTool === 'fib' || activeTool === 'rect') ? 2 : 3;
+  if (currentPoints.length < requiredPoints) {
+    drawingLayer.updateTemporaryDrawing(activeTool, currentPoints);
+    setStatus(`Точка ${currentPoints.length} из ${requiredPoints}. Кликни следующую.`);
+  } else {
+    drawingLayer.clearTemporary();
+    drawingLayer.addDrawing(activeTool, currentPoints);
+    currentPoints = [];
+    setMode(null); setStatus('Инструмент построен!');
+  }
+});
+
+clearBtn.addEventListener('click', () => {
+  if (selectedDrawing) {
+    if (confirm('Удалить выбранный объект?')) { drawingLayer.remove(selectedDrawing.id); setStatus('Объект удален.', 'ok'); }
+  } else {
+    if (confirm('Ничего не выбрано. Удалить ВСЕ объекты с графика?')) { drawingLayer.clear(); setStatus('Все объекты удалены.', 'ok'); }
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (selectedDrawing) { drawingLayer.remove(selectedDrawing.id); setStatus('Объект удален (клавиша).', 'ok'); e.preventDefault(); }
+  }
+  if (e.key === 'Escape'){ if (activeTool) setMode(null); }
+});
+document.getElementById('reset-plot').addEventListener('click', () => {
+  drawingLayer.clear(); currentPoints = []; selectedDrawing = null;
+  coordsPanel.classList.remove('show');
+  clearBtn.textContent = 'Удалить выбранное';
+  clearBtn.style.color = 'var(--danger)';
+  clearBtn.style.borderColor = 'var(--danger)';
+  clearBtn.style.backgroundColor = 'var(--bg)';
+  show(activeTf); setStatus('График восстановлен.', 'ok');
+});
+document.getElementById('fit').addEventListener('click', () => { chart.priceScale('right').applyOptions({ autoScale:true }); chart.timeScale().fitContent(); });
+document.getElementById('screenshot').addEventListener('click', () => {
+  const canvas = chart.takeScreenshot(); const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png'); a.download = `NG_Trader_${new Date().toISOString().slice(0,10)}.png`; a.click();
+});
+
+// --- CSV ---
+const fileInput = document.getElementById('file-input');
+const appendInput = document.getElementById('append-input');
+document.getElementById('load-csv').addEventListener('click', () => fileInput.click());
+document.getElementById('append-csv').addEventListener('click', () => appendInput.click());
+fileInput.addEventListener('change', e => { const f = e.target.files[0]; if (f) loadSingleCSV(f); fileInput.value = ''; });
+appendInput.addEventListener('change', e => { const f = e.target.files[0]; if (f) appendCSV(f); appendInput.value = ''; });
+
+function loadSingleCSV(file){
+  setStatus(`Читаю ${file.name}…`);
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const { bars } = parseCSV(String(reader.result));
+      M1_DATA = bars.map(b => typeof b.time === 'string' ? { ...b, time: Math.floor(new Date(b.time + 'T00:00:00Z').getTime() / 1000) } : b);
+      DATA_SOURCE = 'csv'; MOEX_PRICE_SHIFT = null;
+      show(activeTf); setStatus(`Загружено ${bars.length} баров`, 'ok');
+      dbSet('current', { bars: M1_DATA, type: DATA_SOURCE, moexShift: MOEX_PRICE_SHIFT }).catch(err => console.warn('IDB:', err));
+      setBadge('CSV · NG', true); loadDrawings();
+    } catch (err){ console.error(err); setStatus('Ошибка CSV: ' + err.message, 'err'); }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+function appendCSV(file) {
+  setStatus(`Читаю и дозаписываю ${file.name}…`);
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const { bars: newBarsRaw } = parseCSV(String(reader.result));
+      const newBars = newBarsRaw.map(b => typeof b.time === 'string' ? { ...b, time: Math.floor(new Date(b.time + 'T00:00:00Z').getTime() / 1000) } : b);
+      if (!M1_DATA || !M1_DATA.length) { M1_DATA = newBars; }
+      else {
+        const map = new Map(M1_DATA.map(b => [Number(b.time), b]));
+        for (const b of newBars) { map.set(Number(b.time), b); }
+        M1_DATA = Array.from(map.values()).sort((a,b) => Number(a.time) - Number(b.time));
+      }
+      DATA_SOURCE = 'csv';
+      show(activeTf);
+      setStatus(`Успешно дозаписано ${newBars.length} баров. Всего: ${M1_DATA.length}`, 'ok');
+      dbSet('current', { bars: M1_DATA, type: DATA_SOURCE, moexShift: MOEX_PRICE_SHIFT }).catch(err => console.warn('IDB:', err));
+      setBadge('CSV · NG', true); loadDrawings();
+    } catch (err){ console.error(err); setStatus('Ошибка при дозаписи CSV: ' + err.message, 'err'); }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+// --- БЭКАП ---
+document.getElementById('backup-btn').addEventListener('click', () => {
+  const backup = {
+    date: new Date().toISOString(),
+    data: M1_DATA,
+    drawings: drawingLayer ? drawingLayer.getDrawings() : [],
+    fibLevels: fibLevels,
+    theme: localStorage.getItem('theme')
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ng_trader_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  setStatus('Бэкап сохранен', 'ok');
+});
+
+document.getElementById('restore-btn').addEventListener('click', () => {
+  document.getElementById('backup-input').click();
+});
+
+document.getElementById('backup-input').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const backup = JSON.parse(String(reader.result));
+      if (backup.data && Array.isArray(backup.data)) {
+        M1_DATA = backup.data;
+        DATA_SOURCE = 'csv';
+        if (backup.drawings && drawingLayer) drawingLayer.setDrawings(backup.drawings);
+        if (backup.fibLevels) {
+          fibLevels = backup.fibLevels;
+          localStorage.setItem('fib_levels', JSON.stringify(fibLevels));
+          levelCheckboxes.forEach(c => c.checked = fibLevels.includes(parseFloat(c.value)));
+        }
+        if (backup.theme) {
+          localStorage.setItem('theme', backup.theme);
+          document.body.classList.toggle('light-theme', backup.theme === 'light');
+        }
+        show(activeTf);
+        dbSet('current', { bars: M1_DATA, type: DATA_SOURCE, moexShift: null }).catch(err => console.warn('IDB:', err));
+        setBadge('CSV · NG', true);
+        setStatus('Данные успешно восстановлены', 'ok');
+      } else {
+        setStatus('Неверный формат бэкапа', 'err');
+      }
+    } catch (err) { setStatus('Ошибка чтения бэкапа: ' + err.message, 'err'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+const stitchModal = document.getElementById('stitch-modal');
+const stitchFilesInput = document.getElementById('stitch-files');
+document.getElementById('load-stich').addEventListener('click', () => { stitchModal.classList.add('show'); stitchFilesInput.value = ''; });
+document.getElementById('stitch-cancel').addEventListener('click', () => stitchModal.classList.remove('show'));
+document.getElementById('stitch-start').addEventListener('click', async () => {
+  const files = stitchFilesInput.files;
+  if (!files || files.length < 2) { alert('Выбери хотя бы 2 файла.'); return; }
+  setStatus(`Читаю ${files.length} файлов…`);
+  stitchModal.classList.remove('show');
+  const fileData = [];
+  for (let i = 0; i < files.length; i++) { try { const text = await files[i].text(); const { bars, ticker } = parseCSV(text); if (bars.length) fileData.push({ name: files[i].name, ticker: ticker || files[i].name, bars: bars, lastTime: bars[bars.length - 1].time }); } catch (e) { console.warn(`Пропущен ${files[i].name}: ${e.message}`); } }
+  if (fileData.length === 0) { setStatus('Не удалось прочитать файлы.', 'err'); return; }
+  fileData.sort((a, b) => a.lastTime - b.lastTime);
+  const stitchedBars = []; let currentShift = 0;
+  for (let i = 0; i < fileData.length; i++) {
+    const curr = fileData[i];
+    if (i === 0) { for (const b of curr.bars) stitchedBars.push({ ...b, open: b.open + currentShift, high: b.high + currentShift, low: b.low + currentShift, close: b.close + currentShift }); continue; }
+    const prev = fileData[i-1]; const diff = prev.bars[prev.bars.length - 1].close - curr.bars[0].open; currentShift += diff;
+    const lastTime = stitchedBars.length > 0 ? stitchedBars[stitchedBars.length - 1].time : 0;
+    for (const b of curr.bars) { if (b.time > lastTime) stitchedBars.push({ ...b, open: +(b.open + currentShift).toFixed(4), high: +(b.high + currentShift).toFixed(4), low: +(b.low + currentShift).toFixed(4), close: +(b.close + currentShift).toFixed(4) }); }
+  }
+  const finalBars = []; for (const b of stitchedBars) { if (finalBars.length === 0 || b.time !== finalBars[finalBars.length - 1].time) finalBars.push(b); }
+  M1_DATA = finalBars; DATA_SOURCE = 'stitch'; MOEX_PRICE_SHIFT = null; setBadge('СКЛЕЙКА · NG', true);
+  show(activeTf); setStatus(`Склеено ${fileData.length} контрактов! Итого ${finalBars.length} баров.`, 'ok');
+  dbSet('current', { bars: finalBars, type: 'stitch', moexShift: null }).catch(err => console.warn('IDB:', err));
+  loadDrawings();
+});
+
+document.getElementById('reset-csv').addEventListener('click', async () => {
+  try { await dbDel('current'); } catch(e){}
+  M1_DATA = generateDemoM1(); DATA_SOURCE = 'demo'; MOEX_PRICE_SHIFT = null; setBadge('ДЕМО', false);
+  show(activeTf); setStatus('Сброшено.', 'ok');
+  loadDrawings();
+});
+
+const ro = new ResizeObserver(entries => { const r = entries[0].contentRect; chart.applyOptions({ width: r.width, height: r.height }); });
+ro.observe(container);
+
+(async function init(){
+  M1_DATA = generateDemoM1();
+  let migrationNotice = '';
+  try {
+    const saved = await dbGet('current');
+    if (saved && saved.bars && saved.bars.length){
+      const numericTimes = saved.bars.map(b => typeof b.time === 'number' ? b.time : NaN).filter(Number.isFinite).sort((a,b)=>a-b);
+      const deltas = numericTimes.slice(1).map((t,i)=>t-numericTimes[i]).filter(d=>d>0).sort((a,b)=>a-b);
+      const medianDelta = deltas.length ? deltas[Math.floor(deltas.length/2)] : Infinity;
+      const isMinuteSource = saved.bars.every(b => typeof b.time === 'number') && medianDelta <= 300;
+      if (isMinuteSource) {
+        M1_DATA = saved.bars;
+        DATA_SOURCE = ['stitch','csv','moex'].includes(saved.type) ? saved.type : 'csv';
+        MOEX_PRICE_SHIFT = Number.isFinite(saved.moexShift) ? saved.moexShift : null;
+        setBadge(DATA_SOURCE === 'stitch' ? 'СКЛЕЙКА · NG' : DATA_SOURCE === 'moex' ? 'MOEX' : 'CSV · NG', true);
+      } else {
+        migrationNotice = 'Сохранённые данные оказались не минутным исходником. Чтобы избежать искажения графика, загружен демонстрационный режим. Импортируй исходный минутный CSV заново.';
+        DATA_SOURCE = 'demo'; MOEX_PRICE_SHIFT = null; setBadge('НУЖЕН M1 CSV', false);
+      }
+    } else { setBadge('ДЕМО', false); }
+  } catch (e) { console.warn('IDB init:', e); setBadge('ДЕМО', false); }
+  show('D1');
+  if (migrationNotice) setStatus(migrationNotice, 'err');
+  loadDrawings();
+})();
+})();
+</script>
+</body></html>
