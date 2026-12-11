@@ -477,7 +477,7 @@ const settingsPanel=document.getElementById('settings-panel');
 let isLightTheme=localStorage.getItem('theme')==='light';
 if(isLightTheme)document.body.classList.add('light-theme');
 
-function getChartOptions(isLight){return{layout:{background:{type:'solid',color:isLight?'#ffffff':'#0d1727'},textColor:isLight?'#131722':'#c4cfdf',attributionLogo:true},grid:{vertLines:{color:isLight?'#e0e3eb':'#1b2a40'},horzLines:{color:isLight?'#e0e3eb':'#1b2a40'}},rightPriceScale:{borderColor:isLight?'#b2b5be':'#34445c',autoScale:true,scaleMargins:{top:0.12,bottom:0.28},priceFormat:{type:'price',precision:3,minMove:0.001}},timeScale:{borderColor:isLight?'#b2b5be':'#34445c',timeVisible:true,secondsVisible:false,rightOffset:12},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{locale:'ru-RU'},handleScale:{axisPressedMouseMove:{time:true,price:true}},handleScroll:{mouseWheel:true,pressedMouseMove:true}};}
+function getChartOptions(isLight){return{layout:{background:{type:'solid',color:isLight?'#ffffff':'#0d1727'},textColor:isLight?'#131722':'#c4cfdf',attributionLogo:true},grid:{vertLines:{color:isLight?'#e0e3eb':'#1b2a40'},horzLines:{color:isLight?'#e0e3eb':'#1b2a40'}},rightPriceScale:{borderColor:isLight?'#b2b5be':'#34445c',autoScale:true,scaleMargins:{top:0.12,bottom:0.28},priceFormat:{type:'price',precision:3,minMove:0.001}},timeScale:{borderColor:isLight?'#b2b5be':'#34445c',timeVisible:true,secondsVisible:false,rightOffset:12},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{locale:'ru-RU'},handleScale:{axisPressedMouseMove:{time:true,price:false}},handleScroll:{mouseWheel:true,pressedMouseMove:true}};}
 
 const chart=LightweightCharts.createChart(container,Object.assign({width:container.clientWidth,height:container.clientHeight},getChartOptions(isLightTheme)));
 const CANDLE_OPTS={upColor:'#00ff00',downColor:'#ff0000',borderUpColor:'#00ff00',borderDownColor:'#ff0000',wickUpColor:'#00ff00',wickDownColor:'#ff0000',priceFormat:{type:'price',precision:3,minMove:0.001}};
@@ -638,9 +638,25 @@ document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>set
 chart.subscribeClick(p=>{
   if(!activeTool)return;
   if(!p.time||!p.point)return;
+  
   let price=candles.coordinateToPrice(p.point.y);
   let time=p.time;
   if(price==null||!isFinite(price))return;
+
+  // --- МАГНИТ (привязка к H/L) ---
+  const clickedBar=currentDisplayData.find(d=>{
+    const t=typeof d.time==='number'?d.time:Math.floor(new Date(d.time+'T00:00:00Z').getTime()/1000);
+    const c=typeof time==='number'?time:Math.floor(new Date(time+'T00:00:00Z').getTime()/1000);
+    return t===c;
+  });
+  if(clickedBar){
+    const mid=(clickedBar.high+clickedBar.low)/2;
+    if(price>mid) price=clickedBar.high;
+    else price=clickedBar.low;
+  }
+  // --- КОНЕЦ МАГНИТА ---
+
+  if(activeTool==='hline'){drawingLayer.addDrawing('hline',[{time,price}]);setMode(null);setStatus('Горизонт добавлен');return;}
   if(activeTool==='hline'){drawingLayer.addDrawing('hline',[{time,price}]);setMode(null);setStatus('Горизонт добавлен');return;}
   if(activeTool==='text'){const text=prompt("Текст:");if(text){drawingLayer.addDrawing('text',[{time,price}],{text});setMode(null);}return;}
   if(activeTool==='auto-fib-pick'){
